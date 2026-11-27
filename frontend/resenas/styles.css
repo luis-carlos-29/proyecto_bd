@@ -6,7 +6,7 @@
 
 body {
     font-family: 'Poppins', Arial, sans-serif;
-    background-color: #f5f8fa;
+    background-color: #f1f5f9;
     color: #1e293b;
     line-height: 1.6;
     min-height: 100vh;
@@ -21,7 +21,7 @@ body {
     padding: 0 20px;
 }
 
-/* Barra de navegación */
+/* --- Barra de Navegación (Navbar) --- */
 .navbar {
     background-color: #ffffff;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
@@ -64,7 +64,7 @@ body {
     color: #2563eb;
 }
 
-/* Contenido principal */
+/* --- Contenido Principal --- */
 main {
     flex: 1;
     padding: 40px 20px;
@@ -85,7 +85,7 @@ main {
     font-size: 1rem;
 }
 
-/* Panel de productos */
+/* --- Layout del Panel (Formulario + Lista) --- */
 .panel-tienda {
     display: grid;
     grid-template-columns: 360px 1fr;
@@ -94,6 +94,7 @@ main {
     margin-bottom: 35px;
 }
 
+/* Tarjeta contenedora blanca */
 .tarjeta {
     background-color: #ffffff;
     border-radius: 12px;
@@ -109,7 +110,7 @@ main {
     padding-bottom: 8px;
 }
 
-/* Formularios */
+/* --- Formulario --- */
 form {
     display: flex;
     flex-direction: column;
@@ -130,7 +131,6 @@ label {
 
 input,
 textarea {
-    width: 100%;
     font-family: inherit;
     font-size: 0.95rem;
     padding: 10px 12px;
@@ -146,12 +146,7 @@ textarea:focus {
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
-textarea {
-    resize: vertical;
-    min-height: 120px;
-}
-
-/* Botones generales */
+/* Botones */
 .btn {
     padding: 12px;
     font-family: inherit;
@@ -202,7 +197,7 @@ textarea {
     background-color: #334155;
 }
 
-/* Lista de productos */
+/* --- Tarjetas de Producto --- */
 .lista-productos {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -270,17 +265,15 @@ textarea {
     background-color: #fca5a5;
 }
 
-/* Sección de contacto */
-.seccion-contacto,
-.seccion-mensajes {
-    margin-top: 25px;
-    margin-bottom: 30px;
+/* --- Sección Contacto --- */
+.seccion-contacto {
+    margin-top: 10px;
 }
 
 .subtitulo-contacto {
     color: #64748b;
     font-size: 0.9rem;
-    margin-bottom: 20px;
+    margin-bottom: 15px;
 }
 
 .fila-contacto {
@@ -289,63 +282,7 @@ textarea {
     gap: 15px;
 }
 
-.seccion-contacto form {
-    max-width: 800px;
-}
-
-/* Mensajes recibidos */
-#listaContactos {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 20px;
-    margin-top: 20px;
-}
-
-#listaContactos > div {
-    background-color: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
-    overflow-wrap: anywhere;
-    min-width: 0;
-}
-
-#listaContactos h3 {
-    color: #1e293b;
-    margin-bottom: 12px;
-    font-size: 1.15rem;
-}
-
-#listaContactos p {
-    color: #475569;
-    margin: 8px 0;
-    line-height: 1.5;
-}
-
-#listaContactos button {
-    background-color: #dc2626;
-    color: #ffffff;
-    border: none;
-    border-radius: 6px;
-    padding: 9px 16px;
-    margin-top: 12px;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 0.9rem;
-    font-weight: 600;
-    transition: background-color 0.2s;
-}
-
-#listaContactos button:hover {
-    background-color: #b91c1c;
-}
-
-#listaContactos hr {
-    display: none;
-}
-
-/* Pie de página */
+/* --- Pie de Página (Footer) --- */
 .footer {
     background-color: #0f172a;
     color: #94a3b8;
@@ -355,7 +292,7 @@ textarea {
     font-size: 0.9rem;
 }
 
-/* Diseño para pantallas pequeñas */
+/* --- Responsive --- */
 @media (max-width: 768px) {
     .panel-tienda {
         grid-template-columns: 1fr;
@@ -367,17 +304,5 @@ textarea {
 
     .nav-links {
         display: none;
-    }
-
-    main {
-        padding: 25px 12px;
-    }
-
-    .tarjeta {
-        padding: 18px;
-    }
-
-    #listaContactos {
-        grid-template-columns: 1fr;
     }
 }

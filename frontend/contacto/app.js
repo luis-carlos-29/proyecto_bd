@@ -1,6 +1,11 @@
-const API_URL = "https://proyecto-bd-6-81ml.onrender.com";
+const API_URL = 
+  window.location.hostname === "localhost" ||
+  window.location.hostname === "127.0.0.1" ||
+  window.location.protocol === "file:"
+    ? "http://localhost:3000"
+    : "https://proyecto-bd-6-81ml.onrender.com";
 
-
+// Elementos del DOM
 const listaMensajes = document.getElementById("listaMensajes");
 const mensajeId = document.getElementById("mensajeId");
 const nombreInput = document.getElementById("nombre");
@@ -12,9 +17,7 @@ const btnCancelar = document.getElementById("btnCancelar");
 const formulario = document.getElementById("formulario-Mensajes");
 const tituloFormulario = document.getElementById("tituloFormulario");
 
-
 // 1. Funcion de consultar los productos y mostrarlos enel DOM (READ)
-
 async function cargarMensajes() {
   if (!listaMensajes) return;
 

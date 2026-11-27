@@ -2,11 +2,32 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const conexion = require("./db");
+const { subirImagenCloudinary } = require("./cloudinary");
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+//midelewares globales
+app.use(cors()); //permite peticiones desde frontend
+
+//aplicamos limites a 10 mb para el envio de imagenes en base64 hacia cloudinary
+app.use(express.json({ limit: "10mb" })); // habilitar la lectura de datos en formato json en el cuerpo de la solicitud
+
+// verificar que la tabla de productos en mysql tenga la columna "imagen_url" 
+
+conexion.query("SHOW COLUMNS FROM productos LIKE 'imagen_url'", 
+  (err, resultados)  => {
+    if (!err &&  Array.isArray(resultados) && resultados.length === 0) {
+      conexion.query(
+        "ALTER TABLE productos ADD COLUMN imagen_url VARCHAR(500) DEFAULT NULL",
+        (errAlter) => {
+          if (errAlter) {
+            console.error("Columna imagen_url verificada,agregada en la tabla 'productos'");
+          }
+        }
+      );
+    }
+});
+
 
 // Ruta de prueba
 app.get("/", (req, res) => {
@@ -30,13 +51,21 @@ app.get("/productos", (req, res) => {
 });
 
 // 2. Crear producto
-app.post("/productos", (req, res) => {
-  const { nombre, precio, stock } = req.body;
+app.post("/productos", async (req, res) => {
+  try {
+    const { nombre, precio, stock, imagen_base64, imagen_url } = req.body;
+    let UrlImagenFinal = imagen_url || null;
 
-  const sql =
-    "INSERT INTO productos (nombre, precio, stock) VALUES (?, ?, ?)";
+  // si el usuario selecciono un archivo de imagen la subimos a cloudinary y obtenemos la url publica segura
+  if (imagen_base64) {
+    UrlImagenFinal = await subirImagenCloudinary(imagen_base64);
+  }
 
-  conexion.query(sql, [nombre, precio, stock], (error, resultado) => {
+  //consulta parametrizada con ? para prevenir inyeccion sql
+  const sql = "INSERT INTO productos (nombre, precio, stock, imagen_url) VALUES (?, ?, ?, ?)";
+  const valores = [nombre, precio, stock, UrlImagenFinal];
+
+  conexion.query(sql, valores, (error, resultado) => {
     if (error) {
       console.error("Error al crear producto:", error);
       return res.status(500).json({
@@ -49,28 +78,45 @@ app.post("/productos", (req, res) => {
       id: resultado.insertId
     });
   });
+  } catch (error) {
+    console.error("Error al subir imagen o crear producto ", error.message);
+    return res.status(500).json({
+      mensaje: error.message || "Error al subir imagen o crear producto"
+    });
+  }
 });
 
 // 3. Actualizar producto
-app.put("/productos/:id", (req, res) => {
-  const { nombre, precio, stock } = req.body;
-  const id = req.params.id;
+app.put("/productos/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+    const { nombre, precio, stock, imagen_base64, imagen_url } = req.body;
+    let UrlImagenFinal = imagen_url || null;
 
-  const sql =
-    "UPDATE productos SET nombre = ?, precio = ?, stock = ? WHERE id = ?";
+    // si el usuario escogio una nueva imagen al editar la subimos a cloudinary y remplazamos el enlace
+  if (imagen_base64) {
+    UrlImagenFinal = await subirImagenCloudinary(imagen_base64);
+  }
+  
+  const sql = "UPDATE productos SET nombre = ?, precio = ?, stock = ?, imagen_url = COALESCE(?, imagen_url) WHERE id = ?";
+  const valores = [nombre, precio, stock, UrlImagenFinal, id];
 
-  conexion.query(sql, [nombre, precio, stock, id], (error) => {
+    conexion.query(sql, valores, (error) => {
     if (error) {
       console.error("Error al actualizar producto:", error);
-      return res.status(500).json({
-        mensaje: "Error al actualizar el producto"
-      });
+      return res.status(500).json({mensaje: "Error al actualizar el producto"});
     }
-
     res.json({
-      mensaje: "Producto actualizado correctamente"
+      mensaje: "Producto actualizado correctamente",
+      imagen_url: UrlImagenFinal,
+     });
     });
-  });
+  } catch (error) {
+    console.error("Error al actualizar producto o imagen:", error.message);
+    res.status(500).json({
+       mensaje: error.message || "Error al subir al actualizar imagen en cloudinary "
+    });
+  }
 });
 
 // 4. Eliminar producto

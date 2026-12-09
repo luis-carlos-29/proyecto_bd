@@ -117,7 +117,8 @@ if (formulario) {
       );
 
       if (!respuesta.ok) {
-        throw new Error(`Error al guardar el mensaje: ${respuesta.status}`);
+        const datos = await respuesta.json();
+        throw new Error(datos.mensaje || `Error al guardar el mensaje: ${respuesta.status}`);
       }
 
       cancelarEdicion();

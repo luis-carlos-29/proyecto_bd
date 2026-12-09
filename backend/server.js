@@ -195,6 +195,58 @@ app.post("/contactos", (req, res) => {
   });
 });
 
+// Actualizar un mensaje de contacto
+app.put("/contactos/:id", (req, res) => {
+  const { nombre, correo, asunto, mensaje } = req.body;
+
+  if (
+    typeof nombre !== "string" ||
+    typeof correo !== "string" ||
+    typeof asunto !== "string" ||
+    typeof mensaje !== "string" ||
+    !nombre.trim() ||
+    !correo.trim() ||
+    !asunto.trim() ||
+    !mensaje.trim()
+  ) {
+    return res.status(400).json({
+      mensaje: "Debes completar todos los campos"
+    });
+  }
+
+  const sql = `
+    UPDATE contactos
+    SET nombre = ?, correo = ?, asunto = ?, mensaje = ?
+    WHERE id = ?
+  `;
+  const valores = [
+    nombre.trim(),
+    correo.trim(),
+    asunto.trim(),
+    mensaje.trim(),
+    req.params.id,
+  ];
+
+  conexion.query(sql, valores, (error, resultado) => {
+    if (error) {
+      console.error("Error al actualizar contacto:", error);
+      return res.status(500).json({
+        mensaje: "Error al actualizar el mensaje de contacto"
+      });
+    }
+
+    if (resultado.affectedRows === 0) {
+      return res.status(404).json({
+        mensaje: "No se encontró el mensaje"
+      });
+    }
+
+    res.json({
+      mensaje: "Mensaje actualizado correctamente"
+    });
+  });
+});
+
 // 7. Eliminar un mensaje de contacto
 app.delete("/contactos/:id", (req, res) => {
   const sql = "DELETE FROM contactos WHERE id = ?";
@@ -248,7 +300,8 @@ app.post("/resenas", async (req, res) => {
       cliente,
       calificacion: Number(calificacion),
       comentario,
-      etiquetas: {
+      etiquetas: Array.isArray(etiquetas) ? etiquetas : [],
+      detalles: {
         pros: detalles?.pros || "",
         contras: detalles?.contras || "",
       },

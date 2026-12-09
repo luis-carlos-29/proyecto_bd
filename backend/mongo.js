@@ -48,7 +48,7 @@ const resenaSchema = new mongoose.Schema({
     },
     detalles: {
         pros: {type: String, default: "", trim: true},
-        contras: {type: String, default: [], trim: true},
+        contras: {type: String, default: "", trim: true},
     },
     fecha: {
         type: Date,

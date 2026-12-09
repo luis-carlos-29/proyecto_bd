@@ -13,8 +13,8 @@ const resenaProductoInput = document.getElementById("resenaProducto");
 const resenaClienteInput = document.getElementById("resenaCliente");
 const resenaCalificacionInput = document.getElementById("resenaCalificacion");
 const resenaEtiquetasInput = document.getElementById("resenaEtiquetas");
-const resenaProsInput = document.getElementById("resenasPros");       // coincide con tu HTML
-const resenaContrasInput = document.getElementById("resenasContras"); // coincide con tu HTML
+const resenaProsInput = document.getElementById("resenasPros");
+const resenaContrasInput = document.getElementById("resenasContras");
 const resenaComentarioInput = document.getElementById("resenaComentario");
 const btnGuardarResena = document.getElementById("btnGuardarResena");
 const btnCancelarResena = document.getElementById("btnCancelarResena");
@@ -22,12 +22,16 @@ const tituloFormularioResena = document.getElementById("tituloFormularioResena")
 
 let resenasMemoria = [];
 
-// 1. Cargar reseñas
+// 1. Cargar reseñas (READ)
 async function cargarResenas() {
   if (!listaResenas) return;
 
   try {
     const respuesta = await fetch(`${API_URL}/resenas`);
+    if (!respuesta.ok) {
+      throw new Error(`Error al consultar reseñas: ${respuesta.status}`);
+    }
+
     const resenas = await respuesta.json();
     resenasMemoria = Array.isArray(resenas) ? resenas : [];
 
@@ -40,8 +44,9 @@ async function cargarResenas() {
     }
 
     resenasMemoria.forEach((resena) => {
-      const estrellasLlenas = "★".repeat(Number(resena.calificacion) || 5);
-      const estrellasVacias = "☆".repeat(5 - (Number(resena.calificacion) || 5));
+      const calificacion = Number(resena.calificacion) || 5;
+      const estrellasLlenas = "★".repeat(calificacion);
+      const estrellasVacias = "☆".repeat(5 - calificacion);
 
       const fechaFormateada = resena.fecha
         ? new Date(resena.fecha).toLocaleString("es-ES", {
@@ -78,7 +83,7 @@ async function cargarResenas() {
             <div class="resena-producto">${resena.producto}</div>
             <div class="resena-cliente">Por: <strong>${resena.cliente}</strong></div>
           </div>
-          <div class="resena-estrellas" title="Calificación: ${resena.calificacion} de 5">
+          <div class="resena-estrellas" title="Calificación: ${calificacion} de 5">
             ${estrellasLlenas}${estrellasVacias}
           </div>
         </div>
@@ -131,6 +136,7 @@ function cargarResenaEnFormulario(id) {
 // 3. Cancelar edición
 function cancelarEdicionResena() {
   if (!formularioResena) return;
+
   formularioResena.reset();
   resenaIdInput.value = "";
   tituloFormularioResena.textContent = "Registrar Reseña";
@@ -142,7 +148,7 @@ if (btnCancelarResena) {
   btnCancelarResena.addEventListener("click", cancelarEdicionResena);
 }
 
-// 4. Crear o Actualizar reseña
+// 4. Crear o actualizar reseña (POST / PUT)
 if (formularioResena) {
   formularioResena.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -172,7 +178,12 @@ if (formularioResena) {
       detalles,
     };
 
+    const textoOriginalBoton = btnGuardarResena.textContent;
+
     try {
+      btnGuardarResena.disabled = true;
+      btnGuardarResena.textContent = "Guardando...";
+
       const url = id ? `${API_URL}/resenas/${id}` : `${API_URL}/resenas`;
       const method = id ? "PUT" : "POST";
 
@@ -182,38 +193,49 @@ if (formularioResena) {
         body: JSON.stringify(datosResena),
       });
 
+      const datos = await respuesta.json();
+
       if (!respuesta.ok) {
-        const datos = await respuesta.json();
         alert(datos.mensaje || "Error al guardar la reseña");
         return;
       }
 
       cancelarEdicionResena();
-      cargarResenas();
+      await cargarResenas();
     } catch (error) {
       console.error("Error al guardar la reseña:", error);
       alert("No se pudo guardar la reseña. Verifica que el backend esté activo.");
+    } finally {
+      btnGuardarResena.disabled = false;
+      btnGuardarResena.textContent = textoOriginalBoton;
     }
   });
 }
 
-// 5. Eliminar reseña
+// 5. Eliminar reseña (DELETE)
 async function eliminarResena(id) {
   const confirmar = confirm("¿Deseas eliminar esta reseña?");
   if (!confirmar) return;
 
   try {
-    await fetch(`${API_URL}/resenas/${id}`, {
+    const respuesta = await fetch(`${API_URL}/resenas/${id}`, {
       method: "DELETE",
     });
+
+    if (!respuesta.ok) {
+      const datos = await respuesta.json();
+      alert(datos.mensaje || "No se pudo eliminar la reseña");
+      return;
+    }
 
     if (resenaIdInput && resenaIdInput.value === id) {
       cancelarEdicionResena();
     }
 
-    cargarResenas();
+    await cargarResenas();
   } catch (error) {
     console.error("Error al eliminar la reseña:", error);
+    alert("Error de conexión al eliminar la reseña.");
   }
 }
 

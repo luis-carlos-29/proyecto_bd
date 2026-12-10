@@ -55,34 +55,43 @@ app.get("/productos", (req, res) => {
 app.post("/productos", async (req, res) => {
   try {
     const { nombre, precio, stock, imagen_base64, imagen_url } = req.body;
-    let UrlImagenFinal = imagen_url || null;
 
-  // si el usuario selecciono un archivo de imagen la subimos a cloudinary y obtenemos la url publica segura
-  if (imagen_base64) {
-    UrlImagenFinal = await subirImagenCloudinary(imagen_base64);
-  }
-
-  //consulta parametrizada con ? para prevenir inyeccion sql
-  const sql = "INSERT INTO productos (nombre, precio, stock, imagen_url) VALUES (?, ?, ?, ?)";
-  const valores = [nombre, precio, stock, UrlImagenFinal];
-
-  conexion.query(sql, valores, (error, resultado) => {
-    if (error) {
-      console.error("Error al crear producto:", error);
-      return res.status(500).json({
-        mensaje: "Error al crear el producto"
+    if (!nombre || precio === undefined || stock === undefined) {
+      return res.status(400).json({
+        mensaje: "nombre, precio y stock son obligatorios",
       });
     }
 
-    res.status(201).json({
-      mensaje: "Producto creado correctamente",
-      id: resultado.insertId
+    let UrlImagenFinal = imagen_url || null;
+
+    // Si viene imagen en base64, subirla a Cloudinary
+    if (imagen_base64) {
+      UrlImagenFinal = await subirImagenCloudinary(imagen_base64);
+    }
+
+    const sql =
+      "INSERT INTO productos (nombre, precio, stock, imagen_url) VALUES (?, ?, ?, ?)";
+    const valores = [nombre, Number(precio), Number(stock), UrlImagenFinal];
+
+    conexion.query(sql, valores, (error, resultado) => {
+      if (error) {
+        console.error("Error al crear producto:", error);
+        return res.status(500).json({
+          mensaje: "Error al crear el producto",
+          detalle: `${error.code || ""} — ${error.sqlMessage || error.message}`,
+        });
+      }
+
+      res.status(201).json({
+        mensaje: "Producto creado correctamente",
+        id: resultado.insertId,
+        imagen_url: UrlImagenFinal,
+      });
     });
-  });
   } catch (error) {
-    console.error("Error al subir imagen o crear producto ", error.message);
+    console.error("Error al subir imagen o crear producto:", error.message);
     return res.status(500).json({
-      mensaje: error.message || "Error al subir imagen o crear producto"
+      mensaje: error.message || "Error al subir imagen o crear producto",
     });
   }
 });
